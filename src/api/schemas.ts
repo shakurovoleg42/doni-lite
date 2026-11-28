@@ -37,6 +37,11 @@ export const VoiceNoteSchema = z.object({
   durationSec: z.number(),
 });
 
+// GET/PUT /settings — расширение мока: флаг «500 на каждый 5-й ответ»
+export const SettingsSchema = z.object({
+  failEveryFifthAnswer: z.boolean(),
+});
+
 // Тело ошибки от сервера: { message }
 export const ErrorBodySchema = z.object({ message: z.string() });
 
@@ -47,3 +52,4 @@ export type DoniRequest = z.infer<typeof DoniRequestSchema>;
 export type Tokens = z.infer<typeof TokensSchema>;
 export type DoniDocument = z.infer<typeof DocumentSchema>;
 export type VoiceNote = z.infer<typeof VoiceNoteSchema>;
+export type Settings = z.infer<typeof SettingsSchema>;
