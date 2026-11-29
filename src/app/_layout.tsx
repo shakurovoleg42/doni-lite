@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { queryClient, setupQueryLifecycle } from "@/api/queryClient";
 import { useAuth } from "@/auth/store";
+import { useNotificationResponses } from "@/notifications/useNotificationResponses";
 import { ToastHost } from "@/ui/toast";
 
 // Держим splash, пока не прочитали сессию — иначе мелькнёт экран входа у уже вошедшего.
@@ -17,6 +18,8 @@ void SplashScreen.preventAutoHideAsync();
 function AppStartup() {
   const status = useAuth((state) => state.status);
   const restore = useAuth((state) => state.restore);
+
+  useNotificationResponses();
 
   useEffect(() => setupQueryLifecycle(), []);
   useEffect(() => {

@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { Alert, Linking } from "react-native";
 
 import { requestsApi } from "@/api/endpoints";
 import { errorMessage } from "@/api/errors";
 import { queryKeys } from "@/api/queryClient";
 import type { Answer, DoniRequest } from "@/api/schemas";
+import { ensureNotificationPermission, scheduleRequestNotification } from "@/notifications/requestNotifications";
 import { showToast } from "@/ui/toast";
 
 const keys = queryKeys.requests;
@@ -102,7 +104,29 @@ export function useCreateTestRequest() {
         list ? [created, ...list.filter((item) => item.id !== created.id)] : [created],
       );
       queryClient.setQueryData(keys.detail(created.id), created);
+      void notifyAboutRequest(created);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   });
+}
+
+/** Через 10 секунд показать пуш о новом запросе. Без разрешения — объясняем и ведём в настройки. */
+async function notifyAboutRequest(request: DoniRequest): Promise<void> {
+  try {
+    if (!(await ensureNotificationPermission())) {
+      Alert.alert(
+        "Уведомления выключены",
+        "Запрос создан, но пуш с кнопками не придёт. Разрешите уведомления для Doni в настройках телефона.",
+        [
+          { text: "Не сейчас", style: "cancel" },
+          { text: "Открыть настройки", onPress: () => void Linking.openSettings() },
+        ],
+      );
+      return;
+    }
+    await scheduleRequestNotification(request);
+    showToast("Уведомление придёт через 10 секунд — можно свернуть или закрыть приложение");
+  } catch (error) {
+    showToast(`Не удалось запланировать уведомление. ${errorMessage(error)}`, "danger");
+  }
 }
