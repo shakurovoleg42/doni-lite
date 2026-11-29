@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { errorMessage } from "@/api/errors";
 import type { Answer, DoniRequest } from "@/api/schemas";
 import { useAuth } from "@/auth/store";
+import { CalendarPermissionCard } from "@/calendar/CalendarPermissionCard";
 import { useAnswerRequest, useRequest } from "@/features/requests/hooks";
 import { formatMeetingTime, REQUEST_TYPE_META } from "@/features/requests/presentation";
 import { StatusBadge } from "@/features/requests/StatusBadge";
@@ -62,6 +63,8 @@ function Details({ request }: { request: DoniRequest }) {
         <Body>{request.description}</Body>
         {when ? <Caption>🕒 {when}</Caption> : null}
       </Card>
+
+      {request.type === "meeting" ? <CalendarPermissionCard /> : null}
 
       {request.status === "pending" ? (
         <View style={styles.row}>

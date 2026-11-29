@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { queryClient, setupQueryLifecycle } from "@/api/queryClient";
 import { useAuth } from "@/auth/store";
+import { useCalendarSync } from "@/calendar/useCalendarSync";
 import { useNotificationResponses } from "@/notifications/useNotificationResponses";
 import { ToastHost } from "@/ui/toast";
 
@@ -20,6 +21,7 @@ function AppStartup() {
   const restore = useAuth((state) => state.restore);
 
   useNotificationResponses();
+  useCalendarSync();
 
   useEffect(() => setupQueryLifecycle(), []);
   useEffect(() => {

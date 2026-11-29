@@ -6,6 +6,7 @@ import { requestsApi } from "@/api/endpoints";
 import { errorMessage } from "@/api/errors";
 import { queryClient, queryKeys } from "@/api/queryClient";
 import type { Answer, DoniRequest } from "@/api/schemas";
+import { addMeetingToCalendar, deferMeeting, isAcceptedMeeting } from "@/calendar/meetingCalendar";
 
 /**
  * Локальные уведомления о новых запросах Doni с кнопками «Да» / «Нет».
@@ -135,6 +136,15 @@ export function intentOf(raw: unknown): NotificationIntent {
   return answer ? { kind: "answer", requestId, answer, response: parsed.data } : { kind: "ignore" };
 }
 
+/** В фоне диалог разрешения не показать: нет доступа или ошибка → досоздадим при запуске приложения. */
+async function calendarFromBackground(request: DoniRequest): Promise<void> {
+  try {
+    if ((await addMeetingToCalendar(request)) === "no-permission") await deferMeeting(request.id);
+  } catch {
+    await deferMeeting(request.id);
+  }
+}
+
 /**
  * Отправить ответ, нажатый в уведомлении. Работает без UI — и в приложении, и в фоновой задаче.
  * Повторный такой же ответ сервер принимает без ошибки, поэтому двойной вызов безопасен.
@@ -142,9 +152,10 @@ export function intentOf(raw: unknown): NotificationIntent {
 export async function answerFromNotification(intent: Extract<NotificationIntent, { kind: "answer" }>): Promise<void> {
   const { identifier, content } = intent.response.notification.request;
   try {
-    await requestsApi.answer(intent.requestId, intent.answer);
+    const updated = await requestsApi.answer(intent.requestId, intent.answer);
     // На Android уведомление после нажатия кнопки само не исчезает.
     await Notifications.dismissNotificationAsync(identifier);
+    if (isAcceptedMeeting(updated)) await calendarFromBackground(updated);
   } catch (error) {
     // Не молчим: заменяем уведомление сообщением об ошибке, кнопки остаются — можно повторить.
     await Notifications.scheduleNotificationAsync({

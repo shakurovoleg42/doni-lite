@@ -5,6 +5,7 @@ import { requestsApi } from "@/api/endpoints";
 import { errorMessage } from "@/api/errors";
 import { queryKeys } from "@/api/queryClient";
 import type { Answer, DoniRequest } from "@/api/schemas";
+import { addMeetingToCalendar, deferMeeting, isAcceptedMeeting } from "@/calendar/meetingCalendar";
 import { ensureNotificationPermission, scheduleRequestNotification } from "@/notifications/requestNotifications";
 import { showToast } from "@/ui/toast";
 
@@ -82,11 +83,27 @@ export function useAnswerRequest() {
 
     onSuccess: (updated) => {
       writeRequest(queryClient, updated);
-      // Шаг 11: meeting + «Да» → добавить событие в календарь.
+      // Событие создаём только после ответа сервера: при откате (500) в календаре не останется лишнего.
+      void putMeetingInCalendar(updated);
     },
 
     onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   });
+}
+
+/** «Да» на встречу → событие в календаре телефона. Нет доступа — отложим до момента, когда его дадут. */
+async function putMeetingInCalendar(request: DoniRequest): Promise<void> {
+  if (!isAcceptedMeeting(request)) return;
+  try {
+    const result = await addMeetingToCalendar(request);
+    if (result === "added") showToast("Встреча добавлена в календарь");
+    if (result === "no-permission") {
+      await deferMeeting(request.id);
+      showToast("Встреча принята. Разрешите доступ к календарю — и она появится там");
+    }
+  } catch (error) {
+    showToast(`Не удалось добавить встречу в календарь. ${errorMessage(error)}`, "danger");
+  }
 }
 
 /**
