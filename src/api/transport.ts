@@ -9,7 +9,7 @@ export type UploadFile = {
 
 export type RequestBody =
   | { kind: "json"; data: unknown }
-  | { kind: "multipart"; file: UploadFile; fields?: Record<string, string> };
+  | { kind: "multipart"; file: UploadFile };
 
 export type TransportRequest = {
   method: HttpMethod;

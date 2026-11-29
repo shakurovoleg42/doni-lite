@@ -22,7 +22,7 @@ export const REFRESH_GRACE_MS = 30_000;
 
 /** «Загрузка» файла на сервер: копируем его в хранилище мока. */
 export interface MockFiles {
-  save(file: UploadFile, folder: "documents" | "voice"): Promise<{ uri: string }>;
+  save(file: UploadFile): Promise<{ uri: string }>;
 }
 
 /** Всё, от чего зависит сервер, передаётся снаружи — так его легко тестировать. */
@@ -97,7 +97,6 @@ export function createMockServer(deps: MockServerDeps): Transport {
       email,
       requests: seedRequests(now()),
       documents: [],
-      voiceNotes: [],
       nextRequestId: SEED_SIZE + 1,
       answerCounter: 0,
       failEveryFifthAnswer: false,
@@ -228,37 +227,11 @@ export function createMockServer(deps: MockServerDeps): Transport {
       handle: async (ctx) => {
         if (ctx.body?.kind !== "multipart") return fail(400, "Ожидается multipart с полем file");
         // Файл копируем ДО транзакции, чтобы не держать очередь базы на время копирования.
-        const stored = await files.save(ctx.body.file, "documents");
+        const stored = await files.save(ctx.body.file);
         return withUser((user) => {
           const document = { id: randomId(), uri: stored.uri, createdAt: new Date(now()).toISOString() };
           user.documents.push(document);
           return ok(document, 201);
-        })(ctx);
-      },
-    },
-
-    // ---------- Голосовые заметки ----------
-    {
-      method: "GET",
-      pattern: "/voice-notes",
-      auth: true,
-      handle: withUser((user) => ok([...user.voiceNotes].reverse())),
-    },
-    {
-      method: "POST",
-      pattern: "/voice-notes",
-      auth: true,
-      handle: async (ctx) => {
-        if (ctx.body?.kind !== "multipart") return fail(400, "Ожидается multipart с полем file");
-        const durationSec = Math.round(Number(ctx.body.fields?.durationSec ?? "0"));
-        if (!Number.isFinite(durationSec) || durationSec <= 0 || durationSec > 60) {
-          return fail(400, "Длительность заметки должна быть от 1 до 60 секунд");
-        }
-        const stored = await files.save(ctx.body.file, "voice");
-        return withUser((user) => {
-          const note = { id: randomId(), durationSec, uri: stored.uri, createdAt: new Date(now()).toISOString() };
-          user.voiceNotes.push(note);
-          return ok({ id: note.id, durationSec }, 201);
         })(ctx);
       },
     },

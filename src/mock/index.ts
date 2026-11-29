@@ -12,12 +12,12 @@ import { createMockServer, type MockFiles } from "./server";
  */
 
 const files: MockFiles = {
-  async save(upload, folder) {
-    const dir = ensureDir(new Directory(mockRoot(), "uploads", folder));
+  async save(upload) {
+    const dir = ensureDir(new Directory(mockRoot(), "uploads", "documents"));
     const dot = upload.name.lastIndexOf(".");
     const extension = dot >= 0 ? upload.name.slice(dot) : "";
     const target = new File(dir, `${randomUUID()}${extension}`);
-    new File(upload.uri).copy(target);
+    await new File(upload.uri).copy(target);
     return { uri: target.uri };
   },
 };

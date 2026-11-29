@@ -126,7 +126,7 @@ describe("mock server", () => {
     expect((reread.data as { status: string }).status).toBe("accepted");
   });
 
-  it("сохраняет документы и голосовые заметки", async () => {
+  it("сохраняет документы", async () => {
     const { server } = setup();
     const { accessToken } = await signIn(server);
     const headers = { Authorization: `Bearer ${accessToken}` };
@@ -135,13 +135,5 @@ describe("mock server", () => {
     const doc = await server.send({ method: "POST", path: "/documents", headers, body: { kind: "multipart", file } });
     expect(doc.status).toBe(201);
     expect((await authed(server, accessToken, "GET", "/documents")).data).toHaveLength(1);
-
-    const voice = await server.send({
-      method: "POST",
-      path: "/voice-notes",
-      headers,
-      body: { kind: "multipart", file: { ...file, name: "note.m4a" }, fields: { durationSec: "12" } },
-    });
-    expect(voice.data).toMatchObject({ durationSec: 12 });
   });
 });

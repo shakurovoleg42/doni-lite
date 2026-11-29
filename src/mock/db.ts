@@ -1,20 +1,13 @@
 import { z } from "zod";
 
-import { DocumentSchema, DoniRequestSchema, VoiceNoteSchema } from "@/api/schemas";
+import { DocumentSchema, DoniRequestSchema } from "@/api/schemas";
 
 // ---------- Структура базы мок-сервера ----------
-
-// Голосовая заметка на «сервере»: к ответу { id, durationSec } добавляем путь к файлу и дату.
-const StoredVoiceNoteSchema = VoiceNoteSchema.extend({
-  uri: z.string(),
-  createdAt: z.string(),
-});
 
 const UserSchema = z.object({
   email: z.string(),
   requests: z.array(DoniRequestSchema),
   documents: z.array(DocumentSchema),
-  voiceNotes: z.array(StoredVoiceNoteSchema),
   /** Следующий id для POST /requests/test. */
   nextRequestId: z.number(),
   /** Сколько ответов «Да/Нет» было при включённом флаге ошибок (каждый 5-й → 500). */
@@ -42,7 +35,6 @@ const MockDbSchema = z.object({
 });
 
 export type MockUser = z.infer<typeof UserSchema>;
-export type StoredVoiceNote = z.infer<typeof StoredVoiceNoteSchema>;
 export type MockDb = z.infer<typeof MockDbSchema>;
 
 export function emptyDb(): MockDb {

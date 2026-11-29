@@ -27,16 +27,6 @@
       },
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-        "android.permission.READ_CALENDAR",
-        "android.permission.WRITE_CALENDAR",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "android.permission.READ_CALENDAR",
         "android.permission.WRITE_CALENDAR"
       ]
@@ -64,12 +54,6 @@
         }
       ],
       [
-        "expo-audio",
-        {
-          "microphonePermission": "Микрофон нужен, чтобы записать голосовую заметку для Doni."
-        }
-      ],
-      [
         "expo-calendar",
         {
           "calendarPermission": "Doni добавляет в ваш календарь встречи, которые вы подтвердили.",
@@ -80,13 +64,8 @@
         "expo-image-picker",
         {
           "cameraPermission": "Камера нужна, чтобы сфотографировать документ и отправить его Doni.",
-          "photosPermission": false
-        }
-      ],
-      [
-        "react-native-document-scanner-plugin",
-        {
-          "cameraPermission": "Камера нужна, чтобы сфотографировать документ и отправить его Doni."
+          "photosPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

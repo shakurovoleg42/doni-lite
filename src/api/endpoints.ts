@@ -8,7 +8,6 @@ import {
   DoniRequestSchema,
   SettingsSchema,
   TokensSchema,
-  VoiceNoteSchema,
   type Answer,
   type Settings,
 } from "./schemas";
@@ -44,16 +43,6 @@ export const documentsApi = {
   list: () => apiClient.call({ method: "GET", path: "/documents", schema: DocumentListSchema }),
   upload: (file: UploadFile) =>
     apiClient.call({ method: "POST", path: "/documents", schema: DocumentSchema, body: { kind: "multipart", file } }),
-};
-
-export const voiceNotesApi = {
-  upload: (file: UploadFile, durationSec: number) =>
-    apiClient.call({
-      method: "POST",
-      path: "/voice-notes",
-      schema: VoiceNoteSchema,
-      body: { kind: "multipart", file, fields: { durationSec: String(durationSec) } },
-    }),
 };
 
 export const settingsApi = {
