@@ -23,9 +23,11 @@ export function createFileStorage(): MockStorage {
       ensureDir(mockRoot());
       // Атомарная запись: сначала во временный файл, потом подменяем.
       // Если приложение убьют посреди записи, db.json не останется наполовину записанным.
+      // В SDK 58 write() и move() асинхронные — без await move() запускался раньше, чем
+      // write() дописывал файл, база читалась пустой и пользователя разлогинивало.
       const tmp = new File(mockRoot(), "db.json.tmp");
-      tmp.write(content);
-      tmp.move(dbFile(), { overwrite: true });
+      await tmp.write(content);
+      await tmp.move(dbFile(), { overwrite: true });
     },
     async clear() {
       const root = mockRoot();
