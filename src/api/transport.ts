@@ -9,7 +9,8 @@ export type UploadFile = {
 
 export type RequestBody =
   | { kind: "json"; data: unknown }
-  | { kind: "multipart"; file: UploadFile };
+  // fields — текстовые поля формы рядом с файлом (например, длительность аудио).
+  | { kind: "multipart"; file: UploadFile; fields?: Record<string, string> };
 
 export type TransportRequest = {
   method: HttpMethod;

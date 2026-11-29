@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { DocumentSchema, DoniRequestSchema } from "@/api/schemas";
+import { DocumentSchema, DoniRequestSchema, VoiceNoteSchema } from "@/api/schemas";
 
 // ---------- Структура базы мок-сервера ----------
 
@@ -8,6 +8,8 @@ const UserSchema = z.object({
   email: z.string(),
   requests: z.array(DoniRequestSchema),
   documents: z.array(DocumentSchema),
+  // default([]) — база, сохранённая до появления голосовых, читается, а не сбрасывается.
+  voiceNotes: z.array(VoiceNoteSchema).default([]),
   /** Следующий id для POST /requests/test. */
   nextRequestId: z.number(),
   /** Сколько ответов «Да/Нет» было при включённом флаге ошибок (каждый 5-й → 500). */

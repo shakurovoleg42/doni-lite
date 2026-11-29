@@ -31,6 +31,16 @@ export const DocumentSchema = z.object({
 });
 export const DocumentListSchema = z.array(DocumentSchema);
 
+// POST /voice-notes → { id, durationSec } по ТЗ; uri и createdAt — расширение мока для списка.
+// GET /voice-notes — расширение мока: список отправленных заметок.
+export const VoiceNoteSchema = z.object({
+  id: z.string(),
+  durationSec: z.number(),
+  uri: z.string(),
+  createdAt: z.string(),
+});
+export const VoiceNoteListSchema = z.array(VoiceNoteSchema);
+
 // GET/PUT /settings — расширение мока: флаг «500 на каждый 5-й ответ»
 export const SettingsSchema = z.object({
   failEveryFifthAnswer: z.boolean(),
@@ -45,4 +55,5 @@ export type Answer = z.infer<typeof AnswerSchema>;
 export type DoniRequest = z.infer<typeof DoniRequestSchema>;
 export type Tokens = z.infer<typeof TokensSchema>;
 export type DoniDocument = z.infer<typeof DocumentSchema>;
+export type VoiceNote = z.infer<typeof VoiceNoteSchema>;
 export type Settings = z.infer<typeof SettingsSchema>;

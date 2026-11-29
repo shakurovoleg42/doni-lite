@@ -12,6 +12,7 @@ export const queryKeys = {
     detail: (id: string) => ["requests", "detail", id] as const,
   },
   documents: ["documents"] as const,
+  voiceNotes: ["voice-notes"] as const,
   settings: ["settings"] as const,
 };
 

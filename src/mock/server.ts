@@ -21,8 +21,9 @@ const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 дней
 export const REFRESH_GRACE_MS = 30_000;
 
 /** «Загрузка» файла на сервер: копируем его в хранилище мока. */
+export type UploadFolder = "documents" | "voice-notes";
 export interface MockFiles {
-  save(file: UploadFile): Promise<{ uri: string }>;
+  save(file: UploadFile, folder: UploadFolder): Promise<{ uri: string }>;
 }
 
 /** Всё, от чего зависит сервер, передаётся снаружи — так его легко тестировать. */
@@ -59,6 +60,9 @@ const EmailBody = z.object({ email: z.email() });
 const VerifyBody = z.object({ email: z.email(), code: z.string() });
 const RefreshBody = z.object({ refreshToken: z.string() });
 const AnswerBody = z.object({ answer: AnswerSchema });
+/** Длительность приходит строкой из формы; запись в приложении ограничена 60 с (+1 с на округление). */
+const DurationField = z.coerce.number().positive().max(61);
+export const MAX_VOICE_SEC = 60;
 
 /** Достаёт и проверяет JSON-тело. null — тело не того формата (→ 400). */
 function jsonBody<T>(body: RequestBody | undefined, schema: z.ZodType<T>): T | null {
@@ -97,6 +101,7 @@ export function createMockServer(deps: MockServerDeps): Transport {
       email,
       requests: seedRequests(now()),
       documents: [],
+      voiceNotes: [],
       nextRequestId: SEED_SIZE + 1,
       answerCounter: 0,
       failEveryFifthAnswer: false,
@@ -227,11 +232,40 @@ export function createMockServer(deps: MockServerDeps): Transport {
       handle: async (ctx) => {
         if (ctx.body?.kind !== "multipart") return fail(400, "Ожидается multipart с полем file");
         // Файл копируем ДО транзакции, чтобы не держать очередь базы на время копирования.
-        const stored = await files.save(ctx.body.file);
+        const stored = await files.save(ctx.body.file, "documents");
         return withUser((user) => {
           const document = { id: randomId(), uri: stored.uri, createdAt: new Date(now()).toISOString() };
           user.documents.push(document);
           return ok(document, 201);
+        })(ctx);
+      },
+    },
+
+    // ---------- Голосовые заметки ----------
+    {
+      method: "GET",
+      pattern: "/voice-notes",
+      auth: true,
+      handle: withUser((user) => ok([...user.voiceNotes].reverse())),
+    },
+    {
+      method: "POST",
+      pattern: "/voice-notes",
+      auth: true,
+      handle: async (ctx) => {
+        if (ctx.body?.kind !== "multipart") return fail(400, "Ожидается multipart с полем file");
+        const duration = DurationField.safeParse(ctx.body.fields?.durationSec);
+        if (!duration.success) return fail(400, `Длительность должна быть от 1 до ${MAX_VOICE_SEC} секунд`);
+        const stored = await files.save(ctx.body.file, "voice-notes");
+        return withUser((user) => {
+          const note = {
+            id: randomId(),
+            durationSec: Math.round(duration.data),
+            uri: stored.uri,
+            createdAt: new Date(now()).toISOString(),
+          };
+          user.voiceNotes.push(note);
+          return ok(note, 201);
         })(ctx);
       },
     },

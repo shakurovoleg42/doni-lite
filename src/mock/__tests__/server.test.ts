@@ -136,4 +136,24 @@ describe("mock server", () => {
     expect(doc.status).toBe(201);
     expect((await authed(server, accessToken, "GET", "/documents")).data).toHaveLength(1);
   });
+
+  it("сохраняет голосовые заметки и проверяет длительность", async () => {
+    const { server } = setup();
+    const { accessToken } = await signIn(server);
+    const headers = { Authorization: `Bearer ${accessToken}` };
+    const file = { uri: "file:///note.m4a", name: "note.m4a", type: "audio/mp4" };
+    const upload = (durationSec: string) =>
+      server.send({
+        method: "POST",
+        path: "/voice-notes",
+        headers,
+        body: { kind: "multipart", file, fields: { durationSec } },
+      });
+
+    const note = await upload("12.4");
+    expect(note.status).toBe(201);
+    expect(note.data).toMatchObject({ durationSec: 12 });
+    expect((await upload("90")).status).toBe(400);
+    expect((await authed(server, accessToken, "GET", "/voice-notes")).data).toHaveLength(1);
+  });
 });
