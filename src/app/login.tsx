@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { Redirect, useLocalSearchParams } from "expo-router";
+import { Redirect, useLocalSearchParams, type Href } from "expo-router";
 import { useRef, useState, type ComponentRef } from "react";
 import {
   KeyboardAvoidingView,
@@ -19,8 +19,10 @@ import { radius, spacing, useTheme } from "@/ui/theme";
 
 const EmailSchema = z.email();
 
-function safeRedirect(value: string | undefined): string | null {
-  return value && /^\/request\/[\w-]+$/.test(value) ? value : null;
+/** Пускаем только на карточку запроса — чтобы через ?redirect= нельзя было увести куда угодно. */
+function safeRedirect(value: string | undefined): Href | null {
+  // Строка уже проверена регуляркой, поэтому приведение к Href безопасно.
+  return value && /^\/request\/[\w-]+$/.test(value) ? (value as Href) : null;
 }
 
 export default function LoginScreen() {
