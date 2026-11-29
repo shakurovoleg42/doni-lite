@@ -64,8 +64,15 @@
         "expo-image-picker",
         {
           "cameraPermission": "Камера нужна, чтобы сфотографировать документ и отправить его Doni.",
-          "photosPermission": false,
-          "microphonePermission": false
+          "photosPermission": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Микрофон нужен, чтобы записать голосовую заметку для Doni.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ]
     ],

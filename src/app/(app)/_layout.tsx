@@ -18,6 +18,14 @@ export default function AppTabsLayout() {
         <NativeTabs.Trigger.Label>Запросы</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="inbox" />
       </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="documents">
+        <NativeTabs.Trigger.Label>Документы</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="document_scanner" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="voice">
+        <NativeTabs.Trigger.Label>Голос</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="mic" />
+      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Label>Настройки</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon md="settings" />
