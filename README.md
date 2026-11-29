@@ -2,7 +2,7 @@
 
 ## Ссылки
 
-- 📦 **APK:** [EAS Build, профиль preview](https://expo.dev/accounts/sellkon/projects/doni-lite/builds/031b4962-35f1-4a01-8a3a-246c660489a5)
+- 📦 **APK:** [EAS Build, профиль preview](https://expo.dev/accounts/sellkon/projects/doni-lite/builds/f8b7e97d-fd3a-4286-90f3-4b453e888d7e)
 - 🎬 **Видео с телефона:** [docs/video_2026-11-29_18-45-33.mp4](docs/video_2026-11-29_18-45-33.mp4)
 - 🔄 **Обновления по воздуху:** [docs/eas-update-list.png](docs/eas-update-list.png)
 
