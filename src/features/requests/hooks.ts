@@ -1,14 +1,89 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { requestsApi } from "@/api/endpoints";
+import { errorMessage } from "@/api/errors";
 import { queryKeys } from "@/api/queryClient";
-import type { DoniRequest } from "@/api/schemas";
+import type { Answer, DoniRequest } from "@/api/schemas";
+import { showToast } from "@/ui/toast";
+
+const keys = queryKeys.requests;
 
 /** Список запросов. Кэш живёт в TanStack Query: при возврате из фона и появлении сети он обновится сам. */
 export function useRequests() {
   return useQuery({
-    queryKey: queryKeys.requests.list(),
+    queryKey: keys.list(),
     queryFn: requestsApi.list,
+  });
+}
+
+/**
+ * Один запрос. Пока грузится с «сервера», показываем то, что уже есть в кэше списка, —
+ * карточка открывается мгновенно, без спиннера. initialDataUpdatedAt говорит Query,
+ * насколько эти данные свежие, чтобы он сам решил, нужно ли перезапрашивать.
+ */
+export function useRequest(id: string) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: keys.detail(id),
+    queryFn: () => requestsApi.get(id),
+    initialData: () => queryClient.getQueryData<DoniRequest[]>(keys.list())?.find((item) => item.id === id),
+    initialDataUpdatedAt: () => queryClient.getQueryState(keys.list())?.dataUpdatedAt,
+  });
+}
+
+/** Записать запрос сразу в оба кэша — список и карточку. Так они никогда не расходятся. */
+function writeRequest(queryClient: QueryClient, request: DoniRequest): void {
+  queryClient.setQueryData<DoniRequest[]>(keys.list(), (list) =>
+    list?.map((item) => (item.id === request.id ? request : item)),
+  );
+  queryClient.setQueryData(keys.detail(request.id), request);
+}
+
+function findCached(queryClient: QueryClient, id: string): DoniRequest | undefined {
+  return (
+    queryClient.getQueryData<DoniRequest>(keys.detail(id)) ??
+    queryClient.getQueryData<DoniRequest[]>(keys.list())?.find((item) => item.id === id)
+  );
+}
+
+type AnswerVars = { id: string; answer: Answer };
+
+/**
+ * Ответ «Да» / «Нет» с оптимистичным обновлением:
+ * 1. onMutate — сразу меняем статус в UI, запоминаем, каким запрос был до этого;
+ * 2. onError  — сервер не принял → возвращаем прежний статус и показываем сообщение;
+ * 3. onSuccess — пишем в кэш то, что вернул сервер (он источник правды);
+ * 4. onSettled — в любом случае сверяемся с сервером.
+ */
+export function useAnswerRequest() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, answer }: AnswerVars) => requestsApi.answer(id, answer),
+
+    onMutate: async ({ id, answer }) => {
+      // Останавливаем идущие загрузки, иначе их старый ответ затрёт наш оптимистичный статус.
+      await queryClient.cancelQueries({ queryKey: keys.all });
+      const previous = findCached(queryClient, id);
+      if (previous) {
+        writeRequest(queryClient, { ...previous, status: answer === "yes" ? "accepted" : "declined" });
+      }
+      return { previous };
+    },
+
+    onError: (error, _vars, context) => {
+      // Откатываем только этот запрос, а не весь список целиком: если параллельно
+      // ответили на другой запрос, его оптимистичный статус не пропадёт.
+      if (context?.previous) writeRequest(queryClient, context.previous);
+      showToast(`Ответ не отправлен, статус возвращён. ${errorMessage(error)}`, "danger");
+    },
+
+    onSuccess: (updated) => {
+      writeRequest(queryClient, updated);
+      // Шаг 11: meeting + «Да» → добавить событие в календарь.
+    },
+
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   });
 }
 
@@ -23,11 +98,11 @@ export function useCreateTestRequest() {
   return useMutation({
     mutationFn: requestsApi.createTest,
     onSuccess: (created) => {
-      queryClient.setQueryData<DoniRequest[]>(queryKeys.requests.list(), (list) =>
+      queryClient.setQueryData<DoniRequest[]>(keys.list(), (list) =>
         list ? [created, ...list.filter((item) => item.id !== created.id)] : [created],
       );
-      queryClient.setQueryData(queryKeys.requests.detail(created.id), created);
+      queryClient.setQueryData(keys.detail(created.id), created);
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.requests.all }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: keys.all }),
   });
 }

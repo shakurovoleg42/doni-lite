@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from "react";
+import { router } from "expo-router";
 import { FlatList, RefreshControl, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -20,7 +21,11 @@ export default function RequestsScreen() {
   const { data, error, isPending, isError, isRefetching, isRefetchError, refetch } = useRequests();
   const createTest = useCreateTestRequest();
 
-  const renderItem = useCallback(({ item }: { item: DoniRequest }) => <RequestCard request={item} />, []);
+  const openRequest = useCallback((id: string) => router.push({ pathname: "/request/[id]", params: { id } }), []);
+  const renderItem = useCallback(
+    ({ item }: { item: DoniRequest }) => <RequestCard request={item} onPress={openRequest} />,
+    [openRequest],
+  );
 
   // Выбираем, что показать. Порядок важен:
   // 1) данных ещё нет и грузим → спиннер;

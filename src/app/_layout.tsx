@@ -8,6 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { queryClient, setupQueryLifecycle } from "@/api/queryClient";
 import { useAuth } from "@/auth/store";
+import { ToastHost } from "@/ui/toast";
 
 // Держим splash, пока не прочитали сессию — иначе мелькнёт экран входа у уже вошедшего.
 void SplashScreen.preventAutoHideAsync();
@@ -40,7 +41,9 @@ export default function RootLayout() {
             {/* (app) — вкладки для вошедших; login — экран входа. Защиту делают сами экраны через <Redirect>. */}
             <Stack.Screen name="(app)" options={{ headerShown: false }} />
             <Stack.Screen name="login" options={{ headerShown: false }} />
+            <Stack.Screen name="request/[id]" options={{ title: "Запрос", headerBackTitle: "Назад" }} />
           </Stack>
+          <ToastHost />
           <StatusBar style="auto" />
         </ThemeProvider>
       </QueryClientProvider>
