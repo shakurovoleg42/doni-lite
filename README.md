@@ -1,56 +1,223 @@
-# Welcome to your Expo app 👋
+# Doni Lite
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+## Ссылки
 
-## Get started
+- 📦 **APK:** [EAS Build, профиль preview](https://expo.dev/accounts/sellkon/projects/doni-lite/builds/031b4962-35f1-4a01-8a3a-246c660489a5)
+- 🎬 **Видео с телефона:** [docs/video_2026-11-29_18-45-33.mp4](docs/video_2026-11-29_18-45-33.mp4)
+- 🔄 **Обновления по воздуху:** [docs/eas-update-list.png](docs/eas-update-list.png)
 
-1. Install dependencies
+## Как проверить
 
-   ```bash
-   npm install
-   ```
+- Вход: любой email, код **`1234`**
+- Deep link: `doni://request/1` (id `1`–`6` есть у любого пользователя)
+- «Настройки» → «Имитировать ошибки сервера» → каждый 5-й ответ вернёт 500, статус откатится
+- «Прислать тестовый запрос» → через 10 секунд пуш с кнопками «Да» / «Нет» (можно свернуть или закрыть приложение)
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## Обязательная часть
 
-In the output, you'll find options to open the app in a
+### 1. Вход
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+- ✅ Email + код (в моке всегда `1234`)
+- ✅ Токены в `expo-secure-store`, не в AsyncStorage
+- ✅ После перезапуска пользователь остаётся вошедшим, есть «Выйти»
+- ✅ Access-токен живёт 60 секунд и обновляется сам, незаметно
+- ✅ Несколько запросов одновременно → токен обновляется **один раз** (покрыто тестом)
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+### 2. Список запросов
 
-## Get a fresh project
+- ✅ Карточки со статусом: ожидает / принято / отклонено
+- ✅ Данные через TanStack Query
+- ✅ Обновление свайпом вниз и при возврате из фона
+- ✅ Состояния загрузки, пустого списка и ошибки с «Повторить»
+- ✅ Без интернета не падает: понятная ошибка или сохранённые данные с плашкой «Нет сети»
 
-When you're ready, run:
+### 3. Карточка запроса
+
+- ✅ Кнопки «Да» и «Нет»
+- ✅ Статус меняется сразу (оптимистично)
+- ✅ Ошибка сервера → статус возвращается, появляется сообщение
+
+### 4. Пуш с кнопками
+
+- ✅ «Прислать тестовый запрос» → новый запрос + уведомление через 10 секунд (локальное)
+- ✅ Кнопки «Да» и «Нет» в уведомлении
+- ✅ Ответ уходит без открытия приложения — **когда свёрнуто и когда полностью закрыто** (Android)
+- ✅ Нажатие на само уведомление открывает карточку этого запроса
+
+### 5. Deep link
+
+- ✅ `doni://request/<id>` открывает карточку
+- ✅ Не вошёл → сначала вход, потом карточка
+
+### 6. Календарь
+
+- ✅ «Да» на встречу → событие в системном календаре (`expo-calendar`)
+- ✅ Без дублей; в сообщении видно, в какой календарь и на когда добавлено
+
+### 7. Скан документа
+
+- ✅ Экран «Документы»: сфотографировать, посмотреть превью, отправить
+- ✅ Отправленные сканы видны списком
+- ⚠️ Автопоиск краёв листа не сделан — системная камера с ручной обрезкой
+
+### 8. Голосовая заметка
+
+- ✅ Запись до 60 секунд с таймером (автостоп)
+- ✅ Прослушивание перед отправкой
+- ✅ Загрузка файла на сервер, список отправленных
+
+### Разрешения
+
+- ✅ Перед системным запросом объясняем, зачем нужен доступ (камера, микрофон, календарь, уведомления)
+- ✅ Отказ → понятное сообщение и кнопка «Открыть настройки»
+- ✅ Тексты для iOS прописаны в `app.json`
+
+## Технические требования
+
+- ✅ Expo SDK 58, TypeScript `strict`, Expo Router
+- ✅ TanStack Query, Zustand (только вход и тосты)
+- ✅ Работает в development build, не в Expo Go
+- ✅ В репозитории нет ключей и секретов
+- ✅ Мок внутри приложения: APK работает без компьютера и без хостинга
+- ✅ Задержка мока 0,5–1,5 секунды
+- ✅ Флаг «500 на каждый 5-й ответ» — переключатель в настройках
+- ✅ С просроченным токеном мок отвечает 401
+
+## EAS
+
+- ✅ В `eas.json` профили `development`, `preview`, `production`
+- ✅ APK собран через EAS Build (профиль `preview`)
+- ✅ EAS Update подключён, обновление выпущено в канал `preview` и получено установленным APK (на видео)
+
+## Задания со звёздочкой
+
+- ⚠️ Автотесты — частично: юнит-тесты на обновление токена и мок-сервер (Jest), без Maestro/Detox
+- ❌ Остальные не брал — сосредоточился на обязательной части
+
+## Что не сделано и почему
+
+- **Автопоиск краёв листа** — нужен отдельный нативный модуль (ML Kit / VisionKit); выбрал надёжный вариант с обрезкой.
+- **Сервер на Node.js в `/server`** — мок внутри приложения. Клиент работает через интерфейс `Transport`,
+  поэтому замена на настоящий HTTP-бэкенд — одна новая реализация, экраны не меняются.
+- **iOS-сборка** — нет аккаунта Apple Developer; iOS учтён в коде, но на устройстве не проверялся.
+
+---
+
+## Как запустить локально
 
 ```bash
-npm run reset-project
+npm install
+npx expo prebuild --clean -p android
+npx expo run:android      # собрать dev build и поставить на эмулятор/телефон
+npx expo start            # дальше достаточно этого
+
+npm run check             # TypeScript + ESLint + Jest
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Сборка и обновления:
 
-### Other setup steps
+```bash
+eas build -p android --profile preview
+eas update --channel preview --environment preview --message "..."
+eas update:list
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Структура
 
-## Learn more
+```
+index.ts               # регистрирует фоновую задачу пушей до запуска роутера
+src/
+  app/                 # экраны: login, вкладки (Запросы, Документы, Голос, Настройки), request/[id]
+  api/                 # API-клиент, обновление токена, схемы Zod, эндпоинты, QueryClient
+  auth/                # сессия в SecureStore, стор входа
+  mock/                # мок-сервер внутри приложения + тесты
+  features/            # хуки и компоненты: requests, documents, voice, settings
+  notifications/       # пуши с кнопками, фоновая задача
+  calendar/            # добавление встреч в календарь
+  permissions/         # общий поток разрешений
+  ui/                  # тема, общие компоненты, тосты
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Главные решения
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- **Мок = `Transport`.** Клиент знает только `send(request) → { status, data }`. Сейчас это мок, для бэкенда — `fetch`.
+- **База мока в JSON-файле.** Ответ из пуша в закрытом приложении выполняет отдельный запуск JS — приложение потом
+  читает тот же файл. Запись атомарная, операции идут очередью.
+- **Обновление токена — single-flight.** Пока идёт refresh, остальные запросы ждут тот же промис. Обновляем заранее
+  (за 5 с до истечения), после 401 — один повтор. Без сети не разлогиниваем.
+- **TanStack Query:** без сети сразу ошибка с «Повторить» (`networkMode: "always"`), обновление при возврате из фона,
+  ретраи только для 5xx.
+- **Откат одного запроса**, а не всего списка — параллельные ответы не теряются.
+- **Пуши:** одна функция ответа для всех состояний; в фоне и в закрытом приложении — `expo-task-manager`.
+  Ответ не ушёл → уведомление показывает ошибку, кнопки остаются.
+- **Календарь — после ответа сервера**, не оптимистично: при откате не остаётся лишнего события. Нет доступа в фоне →
+  встреча досоздаётся при следующем открытии.
+- **Разрешения — один хук и один компонент** для камеры, микрофона и календаря.
 
-## Join the community
+## Пуши в фоне и в закрытом приложении
 
-Join our community of developers creating universal apps.
+**Android** (проверено):
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- ✅ Уведомление приходит, даже если приложение смахнули; кнопка запускает фоновую задачу без UI
+- ⚠️ «Принудительная остановка» в настройках — система не будит приложение, пока его не откроют вручную
+- ⚠️ Экономия батареи у Xiaomi / Huawei / Samsung может убивать фоновые задачи → попросить исключить из оптимизации
+- ⚠️ Doze может задержать уведомление
+
+**iOS** (не проверено):
+
+- Кнопка будит приложение в фоне на несколько секунд — хватает на один запрос, но без гарантий
+- После смахивания и при выключенном Background App Refresh поведение менее предсказуемо
+- Токен в Keychain с `AFTER_FIRST_UNLOCK`, чтобы читался при заблокированном экране
+
+**Как сделать надёжно:** удалённые пуши (APNs/FCM) с одноразовым токеном действия в payload, идемпотентный ответ
+на сервере, очередь неотправленных ответов на устройстве.
+
+## EAS Update
+
+| ✅ Можно по воздуху           | ❌ Только новой сборкой                                  |
+| ----------------------------- | -------------------------------------------------------- |
+| Код TS: экраны, логика, фиксы | Библиотеки с нативным кодом (например, `expo-audio`)     |
+| Тексты, стили                 | Разрешения, плагины, иконка, splash, scheme в `app.json` |
+| Картинки и шрифты из JS       | Обновление Expo SDK / React Native                       |
+
+`runtimeVersion` = версия приложения: при нативных изменениях поднимаю `version`, и старые сборки не получат
+несовместимое обновление.
+
+**Откат плохого обновления:**
+
+```bash
+eas update:rollback                              # к предыдущему обновлению или встроенному бандлу
+eas update:republish --group <id-хорошей-группы>  # или переиздать последнее хорошее
+```
+
+## Чек-лист перед App Store
+
+- [ ] Понятные тексты разрешений (камера, микрофон, календарь)
+- [ ] Удаление аккаунта внутри приложения
+- [ ] Демо-доступ для ревьюера: любой email + код `1234`
+- [ ] Политика конфиденциальности и Privacy Nutrition Labels
+- [ ] Privacy Manifest (`PrivacyInfo.xcprivacy`)
+- [ ] Sign in with Apple, если появится вход через Google
+- [ ] Push capability; Background Modes — только нужные
+- [x] `ITSAppUsesNonExemptEncryption` в `app.json`
+- [ ] Нет тестовых текстов, флаг ошибок скрыт в продакшене
+- [ ] OTA-обновления не меняют суть приложения в обход ревью
+
+## Как использовался ИИ
+
+- **Инструмент:** Claude Code (Claude Opus) в терминале
+- **Сам писал:** вёрстку, уведомления, разрешения (камера, голос и т.д.)
+- **С помощью ИИ:** разбор ТЗ и план, ревью моего кода, поиск багов, экраны «Документы» и «Голос»
+- **Что исправлял:**
+  - в SDK 58 `File.write/move` стали асинхронными — без `await` база мока записывалась не до конца и пользователя
+    разлогинивало; нашёл и исправил
+  - выбор календаря брал `isPrimary`, а на телефоне это оказался локальный календарь, невидимый в Google Календаре;
+    исправил на основной календарь Google-аккаунта и добавил его название в сообщение
+- **Как проверял:** TypeScript strict без `any`, ESLint, ручная проверка всех 8 пунктов на реальном Android-телефоне
+  (включая ответ из закрытого приложения и отказ в разрешениях)
+
+## Сколько времени ушло
+
+~12–13 часов
