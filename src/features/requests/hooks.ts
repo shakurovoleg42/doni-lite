@@ -9,6 +9,8 @@ import { addMeetingToCalendar, deferMeeting, isAcceptedMeeting } from "@/calenda
 import { ensureNotificationPermission, scheduleRequestNotification } from "@/notifications/requestNotifications";
 import { showToast } from "@/ui/toast";
 
+import { formatMeetingTime } from "./presentation";
+
 const keys = queryKeys.requests;
 
 /** Список запросов. Кэш живёт в TanStack Query: при возврате из фона и появлении сети он обновится сам. */
@@ -96,8 +98,12 @@ async function putMeetingInCalendar(request: DoniRequest): Promise<void> {
   if (!isAcceptedMeeting(request)) return;
   try {
     const result = await addMeetingToCalendar(request);
-    if (result === "added") showToast("Встреча добавлена в календарь");
-    if (result === "no-permission") {
+    if (result.kind === "added") {
+      // Пишем, куда и на когда добавили, — чтобы событие было легко найти.
+      const when = formatMeetingTime(request.startsAt, request.endsAt);
+      showToast(`Встреча добавлена в календарь «${result.calendarTitle}»${when ? ` на ${when}` : ""}`);
+    }
+    if (result.kind === "no-permission") {
       await deferMeeting(request.id);
       showToast("Встреча принята. Разрешите доступ к календарю — и она появится там");
     }

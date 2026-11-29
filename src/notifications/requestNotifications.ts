@@ -139,7 +139,7 @@ export function intentOf(raw: unknown): NotificationIntent {
 /** В фоне диалог разрешения не показать: нет доступа или ошибка → досоздадим при запуске приложения. */
 async function calendarFromBackground(request: DoniRequest): Promise<void> {
   try {
-    if ((await addMeetingToCalendar(request)) === "no-permission") await deferMeeting(request.id);
+    if ((await addMeetingToCalendar(request)).kind === "no-permission") await deferMeeting(request.id);
   } catch {
     await deferMeeting(request.id);
   }

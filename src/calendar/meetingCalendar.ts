@@ -36,17 +36,31 @@ export function isAcceptedMeeting(request: DoniRequest): boolean {
   return request.type === "meeting" && request.status === "accepted" && !!request.startsAt && !!request.endsAt;
 }
 
-/** Календарь, в который можно писать: основной на iOS, основной аккаунт на Android, иначе свой «Doni». */
-async function writableCalendarId(): Promise<string> {
-  if (Platform.OS === "ios") return (await Calendar.getDefaultCalendarAsync()).id;
+type TargetCalendar = { id: string; title: string };
+
+/**
+ * Куда писать событие. На Android по порядку:
+ * 1) основной календарь Google-аккаунта (ownerAccount совпадает с аккаунтом) — его видно в Google Календаре;
+ * 2) календарь с флагом isPrimary (бывает локальным календарём производителя, например Samsung);
+ * 3) любой видимый календарь, куда можно писать;
+ * 4) ничего нет — создаём свой локальный «Doni».
+ */
+async function targetCalendar(): Promise<TargetCalendar> {
+  if (Platform.OS === "ios") {
+    const calendar = await Calendar.getDefaultCalendarAsync();
+    return { id: calendar.id, title: calendar.title };
+  }
 
   const calendars = await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);
-  const writable = calendars.filter((calendar) => calendar.allowsModifications);
-  const chosen = writable.find((calendar) => calendar.isPrimary) ?? writable[0];
-  if (chosen) return chosen.id;
+  const writable = calendars.filter((calendar) => calendar.allowsModifications && calendar.isVisible !== false);
+  const chosen =
+    writable.find((calendar) => calendar.source.type === "com.google" && calendar.ownerAccount === calendar.source.name) ??
+    writable.find((calendar) => calendar.isPrimary) ??
+    writable[0];
+  if (chosen) return { id: chosen.id, title: chosen.title };
 
   // На телефоне нет ни одного аккаунта с календарём — создаём локальный.
-  return Calendar.createCalendarAsync({
+  const id = await Calendar.createCalendarAsync({
     title: "Doni",
     name: "doni",
     color: "#208AEF",
@@ -55,6 +69,7 @@ async function writableCalendarId(): Promise<string> {
     ownerAccount: "doni",
     accessLevel: Calendar.CalendarAccessLevel.OWNER,
   });
+  return { id, title: "Doni" };
 }
 
 async function eventExists(eventId: string): Promise<boolean> {
@@ -66,21 +81,24 @@ async function eventExists(eventId: string): Promise<boolean> {
   }
 }
 
-export type CalendarResult = "added" | "exists" | "no-permission" | "skipped";
+export type CalendarResult =
+  | { kind: "added"; calendarTitle: string }
+  | { kind: "exists" | "no-permission" | "skipped" };
 
 /**
  * Добавить принятую встречу в календарь телефона. Разрешение здесь НЕ спрашиваем:
  * функция работает и в фоновой задаче, где диалог показать нельзя.
  */
 export async function addMeetingToCalendar(request: DoniRequest): Promise<CalendarResult> {
-  if (!isAcceptedMeeting(request) || !request.startsAt || !request.endsAt) return "skipped";
-  if (!(await Calendar.getCalendarPermissionsAsync()).granted) return "no-permission";
+  if (!isAcceptedMeeting(request) || !request.startsAt || !request.endsAt) return { kind: "skipped" };
+  if (!(await Calendar.getCalendarPermissionsAsync()).granted) return { kind: "no-permission" };
 
   const events = await readJson(EVENTS_KEY, EventMapSchema, {});
   const existing = events[request.id];
-  if (existing && (await eventExists(existing))) return "exists";
+  if (existing && (await eventExists(existing))) return { kind: "exists" };
 
-  const eventId = await Calendar.createEventAsync(await writableCalendarId(), {
+  const calendar = await targetCalendar();
+  const eventId = await Calendar.createEventAsync(calendar.id, {
     title: request.title,
     notes: request.description,
     startDate: new Date(request.startsAt),
@@ -88,7 +106,7 @@ export async function addMeetingToCalendar(request: DoniRequest): Promise<Calend
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   });
   await writeJson(EVENTS_KEY, { ...events, [request.id]: eventId });
-  return "added";
+  return { kind: "added", calendarTitle: calendar.title };
 }
 
 /** Отложить встречу до следующего запуска приложения (нет разрешения или ошибка в фоне). */
@@ -110,8 +128,8 @@ export async function flushDeferredMeetings(loadRequest: (id: string) => Promise
   for (const id of pending) {
     try {
       const result = await addMeetingToCalendar(await loadRequest(id));
-      if (result === "added") added += 1;
-      if (result === "no-permission") left.push(id);
+      if (result.kind === "added") added += 1;
+      if (result.kind === "no-permission") left.push(id);
     } catch {
       left.push(id);
     }
